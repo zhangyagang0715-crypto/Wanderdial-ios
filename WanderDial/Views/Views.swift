@@ -2,12 +2,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Theme {
-    // Warm analog-radio palette: walnut, parchment, brass and amber.
-    static let teal = Color(red: 0.20, green: 0.16, blue: 0.12)
-    static let orange = Color(red: 0.76, green: 0.43, blue: 0.16)
-    static let cream = Color(red: 0.96, green: 0.92, blue: 0.83)
-    static let brass = Color(red: 0.72, green: 0.57, blue: 0.31)
-    static let walnut = Color(red: 0.16, green: 0.12, blue: 0.09)
+    // Deep teal + sunset orange, matching the web player.
+    static let teal = Color(red: 0.05, green: 0.23, blue: 0.22)
+    static let deep = Color(red: 0.03, green: 0.14, blue: 0.14)
+    static let orange = Color(red: 0.98, green: 0.51, blue: 0.30)
+    static let cream = Color(red: 0.96, green: 0.93, blue: 0.86)
+    static let brass = Color(red: 0.85, green: 0.68, blue: 0.42)
+    static let walnut = Color(red: 0.04, green: 0.17, blue: 0.17)
 }
 
 struct ContentView: View {
@@ -39,6 +40,7 @@ struct ContentView: View {
                 .tabItem { Label(library.chinese ? "自建电台" : "My Stations", systemImage: "radio") }
         }
         .tint(Theme.orange)
+        .preferredColorScheme(.dark)
         .safeAreaInset(edge: .bottom) {
             if player.current != nil {
                 MiniPlayer { showPlayer = true }
@@ -85,6 +87,9 @@ struct DiscoverView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 10) {
+                if let current = player.current {
+                    HeroPlayerCard(station: current)
+                }
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                     TextField(library.chinese ? "搜索电台" : "Search stations", text: $searchText)
@@ -436,6 +441,52 @@ struct CustomStationsView: View {
 
 // MARK: Player UI
 
+struct HeroPlayerCard: View {
+    @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var player: PlayerManager
+    let station: GroupedStation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Circle().fill(Theme.orange).frame(width: 8, height: 8)
+                Text("\(player.statusText) · \(player.lineIndex + 1)/\(station.lines.count)")
+                    .font(.caption).foregroundStyle(Theme.cream.opacity(0.85))
+                Spacer()
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .foregroundStyle(Theme.orange)
+            }
+            Text(station.name).font(.title.bold()).foregroundStyle(Theme.cream).lineLimit(1)
+            Text(station.subtitle).font(.subheadline).foregroundStyle(Theme.cream.opacity(0.8)).lineLimit(1)
+            HStack(spacing: 22) {
+                Button { player.previous() } label: { Image(systemName: "backward.fill") }
+                Button { player.toggle() } label: {
+                    ZStack {
+                        Circle().fill(Theme.orange).frame(width: 56, height: 56)
+                        if player.isBuffering {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: player.isPlaying ? "stop.fill" : "play.fill")
+                                .font(.title2).foregroundStyle(.white)
+                        }
+                    }
+                }
+                Button { player.next() } label: { Image(systemName: "forward.fill") }
+                Button { library.toggleFavorite(station) } label: {
+                    Image(systemName: library.isFavorite(station) ? "heart.fill" : "heart")
+                        .foregroundStyle(library.isFavorite(station) ? Theme.orange : Theme.cream)
+                }
+                Spacer()
+            }
+            .font(.title3)
+            .foregroundStyle(Theme.cream)
+        }
+        .padding(16)
+        .background(LinearGradient(colors: [Theme.teal, Theme.deep], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
 struct MiniPlayer: View {
     @EnvironmentObject var player: PlayerManager
     let expand: () -> Void
@@ -529,6 +580,9 @@ struct PlayerSheet: View {
                         }
                     } label: {
                         Image(systemName: "shuffle")
+                    }
+                    ShareLink(item: "\(current.name) · \(current.subtitle)\n\(current.lines[player.lineIndex].streamURL)") {
+                        Image(systemName: "square.and.arrow.up")
                     }
                     Button { showSleep = true } label: {
                         VStack(spacing: 2) {
