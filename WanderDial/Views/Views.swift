@@ -159,7 +159,7 @@ struct DiscoverView: View {
                 }
             }
             .padding(.horizontal, 12)
-            .navigationTitle(library.chinese ? "世界之声" : "WanderDial")
+            .navigationTitle("Jachinradio")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
@@ -173,6 +173,12 @@ struct DiscoverView: View {
                     countries = (try? await RadioBrowserService.shared.countries()) ?? []
                 }
                 if stations.isEmpty { await reload() }
+                if library.autoUpdateSources,
+                   library.cacheUpdatedAt.map({ Date().timeIntervalSince($0) > 86400 }) ?? true,
+                   let fresh = try? await RadioBrowserService.shared.search(
+                       name: "", country: "", tag: "", limit: 500, offset: 0) {
+                    library.updateDirectoryCache(fresh)
+                }
             }
             .onChange(of: searchText) { _, _ in scheduleReload() }
             .onChange(of: country) { _, _ in scheduleReload() }
@@ -745,6 +751,8 @@ struct AddStationView: View {
 struct SettingsView: View {
     @EnvironmentObject var library: LibraryStore
     @Environment(\.dismiss) var dismiss
+    @State private var updating = false
+    @State private var updateMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -755,6 +763,49 @@ struct SettingsView: View {
                         Text("English").tag(false)
                     }
                     .pickerStyle(.segmented)
+                }
+                Section(library.chinese ? "播放源更新" : "Station sources") {
+                    LabeledContent(library.chinese ? "本地目录" : "Local directory",
+                                   value: "\(library.cachedDirectory.count) \(library.chinese ? "个电台" : "stations")")
+                    if let updated = library.cacheUpdatedAt {
+                        LabeledContent(library.chinese ? "上次更新" : "Last updated",
+                                       value: updated.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    Toggle(library.chinese ? "每天自动检查一次" : "Check daily automatically",
+                           isOn: $library.autoUpdateSources)
+                    Button {
+                        updating = true
+                        updateMessage = nil
+                        Task {
+                            do {
+                                let stations = try await RadioBrowserService.shared.search(
+                                    name: "", country: "", tag: "", limit: 500, offset: 0)
+                                library.updateDirectoryCache(stations)
+                                updateMessage = library.chinese
+                                    ? "已是最新，目录已更新（\(stations.count) 个电台）。"
+                                    : "Up to date (\(stations.count) stations)."
+                            } catch {
+                                updateMessage = library.chinese
+                                    ? "更新失败，继续使用本地目录。"
+                                    : "Update failed; using local directory."
+                            }
+                            updating = false
+                        }
+                    } label: {
+                        if updating {
+                            HStack { ProgressView(); Text(library.chinese ? "正在更新…" : "Updating…") }
+                        } else {
+                            Text(library.chinese ? "立即更新" : "Update now")
+                        }
+                    }
+                    .disabled(updating)
+                    if let updateMessage {
+                        Text(updateMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(library.chinese
+                         ? "播放源来自 Radio Browser 公开目录，更新后离线也能浏览已缓存电台，收听直播需要联网。"
+                         : "Sources come from the public Radio Browser directory. Cached stations stay browsable offline; live listening needs internet.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Section(library.chinese ? "关于" : "About") {
                     LabeledContent(library.chinese ? "版本" : "Version", value: "2.0.0 (development)")

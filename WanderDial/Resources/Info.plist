@@ -9,9 +9,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleDisplayName</key>
-	<string>世界之声</string>
+	<string>Jachinradio</string>
 	<key>CFBundleName</key>
-	<string>WanderDial</string>
+	<string>Jachinradio</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>

@@ -10,6 +10,9 @@ final class LibraryStore: ObservableObject {
     /// Last successful directory snapshot, available when the device is offline.
     @Published private(set) var cachedDirectory: [GroupedStation] = [] { didSet { save(cachedDirectory, key: "cachedDirectory") } }
     @Published private(set) var cacheUpdatedAt: Date?
+    @Published var autoUpdateSources: Bool = true {
+        didSet { UserDefaults.standard.set(autoUpdateSources, forKey: "autoUpdateSources") }
+    }
     @Published var chinese: Bool = true {
         didSet { UserDefaults.standard.set(chinese, forKey: "chinese") }
     }
@@ -21,6 +24,9 @@ final class LibraryStore: ObservableObject {
             chinese = saved
         } else {
             chinese = Locale.current.language.languageCode?.identifier.hasPrefix("zh") ?? false
+        }
+        if let savedAuto = UserDefaults.standard.object(forKey: "autoUpdateSources") as? Bool {
+            autoUpdateSources = savedAuto
         }
         favorites = load(key: "favorites")
         recent = load(key: "recent")
