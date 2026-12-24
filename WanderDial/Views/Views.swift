@@ -43,7 +43,7 @@ struct ContentView: View {
             if player.current != nil {
                 MiniPlayer { showPlayer = true }
                     .padding(.horizontal, 12)
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 88)
             }
         }
         .sheet(isPresented: $showAdd) { AddStationView() }
