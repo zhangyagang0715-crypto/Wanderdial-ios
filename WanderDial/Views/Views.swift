@@ -2,9 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Theme {
-    static let teal = Color(red: 0.04, green: 0.32, blue: 0.34)
-    static let orange = Color(red: 0.96, green: 0.45, blue: 0.12)
-    static let cream = Color(red: 0.98, green: 0.96, blue: 0.92)
+    // Warm analog-radio palette: walnut, parchment, brass and amber.
+    static let teal = Color(red: 0.20, green: 0.16, blue: 0.12)
+    static let orange = Color(red: 0.76, green: 0.43, blue: 0.16)
+    static let cream = Color(red: 0.96, green: 0.92, blue: 0.83)
+    static let brass = Color(red: 0.72, green: 0.57, blue: 0.31)
+    static let walnut = Color(red: 0.16, green: 0.12, blue: 0.09)
 }
 
 struct ContentView: View {
@@ -18,6 +21,8 @@ struct ContentView: View {
         TabView {
             DiscoverView()
                 .tabItem { Label(library.chinese ? "发现电台" : "Discover", systemImage: "safari") }
+            RecommendationView()
+                .tabItem { Label(library.chinese ? "为你推荐" : "For You", systemImage: "sparkles") }
             StationListTab(
                 title: library.chinese ? "我的收藏" : "Favorites",
                 stations: library.favorites,
@@ -191,10 +196,11 @@ struct DiscoverView: View {
                 limit: 100,
                 offset: 0
             )
+            library.updateDirectoryCache(stations)
             errorText = nil
         } catch {
             errorText = error.localizedDescription
-            stations = []
+            stations = library.cachedDirectory
         }
         loading = false
     }
@@ -214,6 +220,73 @@ struct DiscoverView: View {
             let known = Set(stations.map(\.id))
             stations += more.filter { !known.contains($0.id) }
             loading = false
+        }
+    }
+}
+
+// MARK: Local recommendations
+
+struct RecommendationView: View {
+    @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var player: PlayerManager
+
+    private var recommendations: [GroupedStation] {
+        RecommendationEngine.recommend(from: library.cachedDirectory,
+                                       favorites: library.favorites, recent: library.recent)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(library.chinese ? "今晚，听点世界" : "A little world, on air")
+                                .font(.title2.bold()).foregroundStyle(Theme.cream)
+                            Text(library.chinese ? "根据你的收藏与收听习惯，在本机为你挑选。" : "Picked on this device from your favorites and listening history.")
+                                .font(.caption).foregroundStyle(Theme.cream.opacity(0.78))
+                        }
+                        Spacer()
+                        Image(systemName: "radio.fill").font(.system(size: 38)).foregroundStyle(Theme.brass)
+                    }
+                    HStack(spacing: 4) {
+                        ForEach(0..<17, id: \.self) { index in
+                            Capsule().fill(Theme.brass.opacity(index.isMultiple(of: 4) ? 1 : 0.45))
+                                .frame(width: 2, height: index.isMultiple(of: 4) ? 16 : 8)
+                        }
+                        Spacer()
+                        Text("FM  ·  WORLDWIDE").font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(1.2).foregroundStyle(Theme.brass)
+                    }
+                }
+                .padding(18)
+                .background(LinearGradient(colors: [Theme.teal, Theme.walnut], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
+
+                if recommendations.isEmpty {
+                    ContentUnavailableView(
+                        library.chinese ? "正在认识你的电台口味" : "Getting to know your radio taste",
+                        systemImage: "sparkles",
+                        description: Text(library.cachedDirectory.isEmpty
+                            ? (library.chinese ? "先联网打开「发现电台」加载目录，再收藏或收听几台电台。目录缓存后可离线查看。" : "Open Discover while online to cache the directory, then favorite or listen to a few stations.")
+                            : (library.chinese ? "多收藏或收听几台电台，推荐会逐渐贴近你的喜好。" : "Favorite or listen to a few stations to shape your recommendations."))
+                    )
+                } else {
+                    List {
+                        Section {
+                            ForEach(recommendations) { station in
+                                StationRow(station: station) { player.play(station, queue: recommendations) }
+                            }
+                        } header: {
+                            Text(library.chinese ? "为你挑选 · 本机智能推荐" : "Picked for you · On-device")
+                        }
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle(library.chinese ? "为你推荐" : "For You")
+            .toolbar {
+            }
         }
     }
 }
@@ -630,7 +703,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
                 Section(library.chinese ? "关于" : "About") {
-                    LabeledContent(library.chinese ? "版本" : "Version", value: "1.0.0")
+                    LabeledContent(library.chinese ? "版本" : "Version", value: "2.0.0 (development)")
                     Text(library.chinese
                          ? "电台目录来自 Radio Browser 公开社区数据，播放源归各电台所有，仅供个人收听。收藏、最近收听与自建电台只保存在这台设备上。"
                          : "Station data comes from the public Radio Browser community directory. Streams belong to their stations, for personal listening only. Favorites, recent and custom stations stay on this device.")

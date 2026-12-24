@@ -57,3 +57,7 @@ open WanderDial.xcodeproj
 <!-- build trigger 12 2026-12-24 -->
 
 <!-- build trigger 13 2026-12-24 -->
+
+## App 图标
+
+WanderDial 2.0 使用复古木质收音机图标。图标主文件位于 `WanderDial/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png`，并通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 配置给 iOS 应用目标。

@@ -45,6 +45,25 @@ final class WanderDialTests: XCTestCase {
         XCTAssertEqual(Station.custom(name: "BBC World Service", url: "https://e.com/a").initials, "BW")
     }
 
+    func testLocalRecommendationsPreferMatchingTagsAndCountry() {
+        var seed = Station.custom(name: "Tokyo Jazz", url: "https://example.com/seed.mp3")
+        seed.countryCode = "JP"
+        seed.tags = "jazz, instrumental"
+        let favorite = GroupedStation.group([seed])[0]
+
+        var match = Station.custom(name: "Osaka Jazz", url: "https://example.com/match.mp3")
+        match.countryCode = "JP"
+        match.tags = "jazz"
+        var unrelated = Station.custom(name: "News World", url: "https://example.com/news.mp3")
+        unrelated.countryCode = "GB"
+        unrelated.tags = "news"
+        let catalog = GroupedStation.group([unrelated, match])
+
+        let result = RecommendationEngine.recommend(from: catalog, favorites: [favorite], recent: [])
+        XCTAssertEqual(result.first?.name, "Osaka Jazz")
+        XCTAssertFalse(result.contains(where: { $0.id == favorite.id }))
+    }
+
     func testCategoriesHaveTagsExceptAll() {
         XCTAssertNil(RadioCategory.all.tag)
         XCTAssertEqual(RadioCategory.jazz.tag, "jazz")

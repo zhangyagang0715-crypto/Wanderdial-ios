@@ -70,7 +70,7 @@ actor RadioBrowserService {
             components?.queryItems = query
             guard let url = components?.url else { continue }
             var request = URLRequest(url: url)
-            request.setValue("WanderDial-iOS/1.0", forHTTPHeaderField: "User-Agent")
+            request.setValue("WanderDial-iOS/2.0", forHTTPHeaderField: "User-Agent")
             request.timeoutInterval = 20
             do {
                 let (data, response) = try await URLSession.shared.data(for: request)

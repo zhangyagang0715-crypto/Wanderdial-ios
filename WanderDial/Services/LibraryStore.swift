@@ -7,6 +7,9 @@ final class LibraryStore: ObservableObject {
     @Published var favorites: [GroupedStation] = [] { didSet { save(favorites, key: "favorites") } }
     @Published var recent: [GroupedStation] = [] { didSet { save(recent, key: "recent") } }
     @Published var custom: [GroupedStation] = [] { didSet { save(custom, key: "custom") } }
+    /// Last successful directory snapshot, available when the device is offline.
+    @Published private(set) var cachedDirectory: [GroupedStation] = [] { didSet { save(cachedDirectory, key: "cachedDirectory") } }
+    @Published private(set) var cacheUpdatedAt: Date?
     @Published var chinese: Bool = true {
         didSet { UserDefaults.standard.set(chinese, forKey: "chinese") }
     }
@@ -22,6 +25,8 @@ final class LibraryStore: ObservableObject {
         favorites = load(key: "favorites")
         recent = load(key: "recent")
         custom = load(key: "custom")
+        cachedDirectory = load(key: "cachedDirectory")
+        cacheUpdatedAt = UserDefaults.standard.object(forKey: "cacheUpdatedAt") as? Date
         loading = false
     }
 
@@ -37,6 +42,13 @@ final class LibraryStore: ObservableObject {
               let value = try? JSONDecoder().decode([GroupedStation].self, from: data)
         else { return [] }
         return value
+    }
+
+    func updateDirectoryCache(_ stations: [GroupedStation]) {
+        guard !stations.isEmpty else { return }
+        cachedDirectory = Array(stations.prefix(1500))
+        cacheUpdatedAt = Date()
+        UserDefaults.standard.set(cacheUpdatedAt, forKey: "cacheUpdatedAt")
     }
 
     func isFavorite(_ station: GroupedStation) -> Bool {
