@@ -14,10 +14,12 @@ workflows:
           xcodegen generate
       - name: Run unit tests
         script: |
+          SIM_ID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-Fa-f-]{36}')
+          echo "Using simulator: $SIM_ID"
           xcodebuild test \
             -project WanderDial.xcodeproj \
             -scheme WanderDial \
-            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
             CODE_SIGNING_ALLOWED=NO
       - name: Archive unsigned
         script: |
