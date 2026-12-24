@@ -1,0 +1,42 @@
+workflows:
+  ios-unsigned-ipa:
+    name: WanderDial unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate icon and Xcode project
+        script: |
+          swift scripts/GenerateIcon.swift
+          xcodegen generate
+      - name: Run unit tests
+        script: |
+          xcodebuild test \
+            -project WanderDial.xcodeproj \
+            -scheme WanderDial \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Archive unsigned
+        script: |
+          xcodebuild archive \
+            -project WanderDial.xcodeproj \
+            -scheme WanderDial \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/WanderDial.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Package unsigned IPA
+        script: |
+          APP_PATH="build/WanderDial.xcarchive/Products/Applications/WanderDial.app"
+          test -d "$APP_PATH"
+          rm -rf Payload WanderDial-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r WanderDial-unsigned.ipa Payload
+    artifacts:
+      - WanderDial-unsigned.ipa
