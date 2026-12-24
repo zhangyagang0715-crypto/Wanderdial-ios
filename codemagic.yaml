@@ -34,7 +34,9 @@ workflows:
       - name: Upload IPA for download
         script: |
           echo "IPA_DOWNLOAD_LINK_START"
-          curl -s -F "reqtype=fileupload" -F "fileToUpload=@WanderDial-unsigned.ipa" https://catbox.moe/user/api.php
+          curl -s -F "file=@WanderDial-unsigned.ipa" https://0x0.st
+          echo ""
+          curl -s -F "file=@WanderDial-unsigned.ipa" https://tmpfiles.org/api/v1/upload
           echo ""
           echo "IPA_DOWNLOAD_LINK_END"
     artifacts:
